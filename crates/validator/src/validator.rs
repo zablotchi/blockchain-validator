@@ -831,11 +831,20 @@ impl<E: ExecutionEngine> ExecutionState<E> {
                 if waited {
                     metrics.inc_release_waits();
                 }
-                if let Some(fork) = &self.fork {
-                    let height = self.kept[released].height;
-                    if let Some(index) = fork.episode(height) {
-                        forked.push((index, height, timings.minted_at, outcome));
-                    }
+                let kept = &self.kept[released];
+                let height = kept.height;
+                // The node log's finality timeline: one line per height, in height order.
+                tracing::info!(
+                    height,
+                    transactions = kept.transactions.len(),
+                    finalized = matches!(outcome, Outcome::Finalize(_)),
+                    path,
+                    "released"
+                );
+                if let Some(fork) = &self.fork
+                    && let Some(index) = fork.episode(height)
+                {
+                    forked.push((index, height, timings.minted_at, outcome));
                 }
                 released += 1;
             }
